@@ -113,7 +113,7 @@ static int DTHook_sysctl(int *name, u_int namelen, void *oldp, size_t *oldlenp,
         name[0] == CTL_HW && (name[1] == HW_MACHINE || name[1] == HW_MODEL)) {
         return DTWriteString(gModel.UTF8String, oldp, oldlenp);
     }
-    return orig_sysctl(name, oldp, oldlenp, newp, newlen);
+    return orig_sysctl(name, namelen, oldp, oldlenp, newp, newlen);
 }
 
 static int DTHook_uname(struct utsname *buf) {
