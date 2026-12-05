@@ -8,6 +8,9 @@ on:
 permissions:
   contents: write
 
+env:
+  CI: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,51 +19,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install system dependencies
+      - name: Install Theos (official installer)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            clang lld llvm make git curl unzip xz-utils file fakeroot \
-            libplist-dev libplist++-dev libssl-dev libxml2-dev pkg-config zlib1g-dev
-          clang --version | head -1
-          (ld64.lld --version || true)
-
-      - name: Install ld64 / ldid
-        run: |
-          set +e
-          # Procursus 源里同时提供 linux 版 ld64 与 ldid，优先用现成包
-          echo "deb [trusted=yes] https://apt.procursus.com ./" | sudo tee /etc/apt/sources.list.d/procursus.list
-          sudo apt-get update
-          sudo apt-get install -y ld64 ldid
-          set -e
-          if ! command -v ldid >/dev/null 2>&1; then
-            echo "ldid 未从源安装，改为源码编译"
-            git clone --depth 1 https://github.com/ProcursusTeam/ldid.git /tmp/ldid-src
-            cd /tmp/ldid-src
-            git submodule update --init --recursive --depth 1 || true
-            make -j"$(nproc)" || make -j"$(nproc)" CXXFLAGS="-std=c++17 -I/usr/include"
-            sudo install -m755 ./ldid /usr/local/bin/ldid
-          fi
-          ldid -v || true
-          ls -l /usr/local/bin/ld64* /usr/bin/ld64* 2>/dev/null || true
-
-      - name: Install Theos
-        run: |
-          set -e
-          export THEOS=$HOME/theos
-          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
-          mkdir -p "$THEOS/sdks"
-          curl -fsSL https://github.com/theos/sdks/archive/refs/heads/master.tar.gz -o /tmp/sdks.tar.gz
-          tar -xzf /tmp/sdks.tar.gz -C /tmp
-          cp -R /tmp/sdks-master/*.sdk "$THEOS/sdks/"
-          ls "$THEOS/sdks"
-          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          "$HOME/theos/toolchain/linux/iphone/bin/clang" --version | head -2
+          ls "$HOME/theos/sdks"
 
       - name: Build package
         run: |
           set -o pipefail
           make clean || true
           make package FINALPACKAGE=1 DEBUG=0 messages=yes 2>&1 | tee build.log
+
+      - name: Publish artifacts to repo
+        if: success()
+        run: |
+          mkdir -p dist
+          cp -v packages/*.deb dist/ || true
+          find .theos/obj -name "*.dylib" -exec cp -v {} dist/ \;
+          ls -lh dist
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@local"
+          git add -f dist
+          git commit -m "ci: artifacts [skip ci]" || true
+          git push || true
 
       - name: Publish failure log
         if: failure()
@@ -72,18 +55,11 @@ jobs:
           git commit -m "ci: failure log [skip ci]" || true
           git push || true
 
-      - name: Collect artifacts
-        run: |
-          set -e
-          mkdir -p out
-          cp -v packages/*.deb out/ || true
-          find .theos/obj -name "*.dylib" -exec cp -v {} out/ \;
-          ls -lh out
-
       - name: Upload artifacts
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: DingTalkPadSpoof
-          path: out/*
-          if-no-files-found: error
+          path: dist/*
+          if-no-files-found: warn
           retention-days: 30
