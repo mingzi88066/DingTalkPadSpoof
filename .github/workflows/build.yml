@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -55,9 +58,19 @@ jobs:
 
       - name: Build package
         run: |
-          set -e
+          set -o pipefail
           make clean || true
-          make package FINALPACKAGE=1 DEBUG=0 messages=yes
+          make package FINALPACKAGE=1 DEBUG=0 messages=yes 2>&1 | tee build.log
+
+      - name: Publish failure log
+        if: failure()
+        run: |
+          { echo '# CI failure log'; echo '```'; tail -c 30000 build.log 2>/dev/null; echo '```'; } > CI_FAILURE.md
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@local"
+          git add -f CI_FAILURE.md
+          git commit -m "ci: failure log [skip ci]" || true
+          git push || true
 
       - name: Collect artifacts
         run: |
