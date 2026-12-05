@@ -9,7 +9,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = DingTalkPadSpoof
 
 DingTalkPadSpoof_FILES = Tweak.x
-DingTalkPadSpoof_CFLAGS = -fobjc-arc -Wno-unused-function -Wno-deprecated-declarations
+DingTalkPadSpoof_CFLAGS = -fobjc-arc -Wno-everything
 DingTalkPadSpoof_FRAMEWORKS = Foundation UIKit
 DingTalkPadSpoof_LIBRARIES = substrate
 
