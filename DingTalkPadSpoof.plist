@@ -1,0 +1,10 @@
+{
+    Filter = {
+        Bundles = (
+            "com.alibaba.DingTalk",
+            "com.alibaba.DingTalkHD",
+            "com.alibaba.DingTalk*",
+            "com.laiwang.DingTalk*"
+        );
+    };
+}

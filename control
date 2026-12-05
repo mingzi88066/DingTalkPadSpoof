@@ -1,0 +1,9 @@
+Package: com.mingzi.dingtalkpad
+Name: DingTalkPadSpoof
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: 让钉钉把本机识别为 iPad（平板），从而实现手机与平板/双机同时在线。
+Maintainer: mingzi88066
+Author: mingzi88066
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 15.0)
