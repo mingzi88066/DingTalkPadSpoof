@@ -15,6 +15,8 @@
 #import <sys/utsname.h>
 #import <sys/sysctl.h>
 #import <string.h>
+#import <stdbool.h>
+#import <stdlib.h>
 #import <errno.h>
 #import <dlfcn.h>
 #import <substrate.h>
